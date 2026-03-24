@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>影像濾波處理</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0a0e1a;
+            --panel-bg: rgba(22, 30, 50, 0.75);
+            --text-color: #e8ecf4;
+            --text-muted: #7a8ba8;
+            --primary: #4d8eff;
+            --primary-hover: #6fa3ff;
+            --primary-glow: rgba(77, 142, 255, 0.25);
+            --accent: #a78bfa;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-focus: rgba(77, 142, 255, 0.5);
+            --success: #34d399;
+            --error: #f87171;
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem;
+            background-image:
+                radial-gradient(ellipse 80% 60% at 10% 0%, rgba(77, 142, 255, 0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 90% 100%, rgba(167, 139, 250, 0.10) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(52, 211, 153, 0.04) 0%, transparent 70%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            text-align: center;
+            padding: 1.75rem 2rem;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            animation: fadeSlideDown 0.5s ease-out;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .title-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .title-icon {
+            font-size: 1.6rem;
+            filter: drop-shadow(0 0 8px var(--primary-glow));
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #6fa3ff 0%, #a78bfa 50%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: -0.25rem;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .control-group label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        select {
+            padding: 0.6rem 2rem 0.6rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+            font-family: 'Noto Sans TC', sans-serif;
+            background: rgba(10, 14, 26, 0.8);
+            color: white;
+            outline: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a8ba8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.7rem center;
+        }
+
+        select:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        button {
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.9rem;
+            font-family: 'Noto Sans TC', sans-serif;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--primary), #6366f1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1));
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        button:hover::before {
+            opacity: 1;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px var(--primary-glow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            animation: fadeSlideUp 0.6s ease-out;
+        }
+
+        @media (max-width: 768px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            h1 { font-size: 1.4rem; }
+            .controls { gap: 0.5rem; }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-height: 420px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: border-color 0.3s;
+        }
+
+        .panel:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .panel-header {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.6rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: 0.02em;
+        }
+
+        .panel-header .badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            background: rgba(77, 142, 255, 0.12);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .image-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            transition: all 0.3s;
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .image-container.dragover {
+            border-color: var(--primary);
+            background: rgba(77, 142, 255, 0.06);
+            box-shadow: inset 0 0 30px var(--primary-glow);
+        }
+
+        .image-container.has-image {
+            border-style: solid;
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .image-container img,
+        .image-container canvas {
+            max-width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        .image-container img { display: none; }
+
+        .upload-placeholder {
+            text-align: center;
+            color: #4a5a78;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .upload-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: rgba(77, 142, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .upload-placeholder p {
+            font-size: 0.9rem;
+        }
+
+        .upload-placeholder .hint {
+            font-size: 0.75rem;
+            color: #3a4a68;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .loader-wrapper {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            position: absolute;
+        }
+
+        .loader {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-bottom-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .loader-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeSlideDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .download-btn {
+            background: rgba(52, 211, 153, 0.1);
+            padding: 0.35rem 0.85rem;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            text-decoration: none;
+            color: var(--success);
+            display: none;
+            transition: 0.2s;
+            border: 1px solid rgba(52, 211, 153, 0.2);
+            font-weight: 500;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        .download-btn:hover {
+            background: rgba(52, 211, 153, 0.18);
+            border-color: rgba(52, 211, 153, 0.35);
+        }
+
+        .kernel-info {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.3);
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            white-space: pre;
+            overflow-x: auto;
+            display: none;
+            line-height: 1.5;
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #3a4a68;
+            padding: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <div class="title-row">
+                    <span class="title-icon">◈</span>
+                    <h1>影像濾波處理</h1>
+                </div>
+                <p class="subtitle">純前端影像處理 — 所有運算皆在瀏覽器中完成</p>
+            </div>
+            <div class="controls">
+                <div class="control-group">
+                    <label for="filter-type">濾波器</label>
+                    <select id="filter-type">
+                        <option value="sharpen">銳化 Sharpen</option>
+                        <option value="smooth">平滑化 Smooth</option>
+                        <option value="random">隨機 Random</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="matrix-size">矩陣</label>
+                    <select id="matrix-size">
+                        <option value="3">3 × 3</option>
+                        <option value="5">5 × 5</option>
+                        <option value="9">9 × 9</option>
+                    </select>
+                </div>
+                <button id="process-btn">▶ 套用濾波器</button>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <!-- Left Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    上傳原圖
+                    <span class="badge" id="img-size-badge" style="display:none;"></span>
+                </div>
+                <div class="image-container" id="drop-zone">
+                    <input type="file" id="file-input" accept="image/*">
+                    <div class="upload-placeholder" id="upload-placeholder">
+                        <div class="upload-icon">📁</div>
+                        <p>點擊或拖曳圖片至此</p>
+                        <span class="hint">支援 JPG、PNG、WebP 等格式</span>
+                    </div>
+                    <img id="preview-img" alt="原圖預覽">
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    處理結果
+                    <a id="download-btn" class="download-btn" download="filtered_output.png">⬇ 下載圖片</a>
+                </div>
+                <div class="image-container" id="result-container">
+                    <div class="loader-wrapper" id="loader-wrapper">
+                        <div class="loader"></div>
+                        <span class="loader-text">processing…</span>
+                    </div>
+                    <canvas id="result-canvas" style="display:none;"></canvas>
+                </div>
+                <div class="kernel-info" id="kernel-info"></div>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            所有影像處理皆在您的瀏覽器本地執行，圖片不會上傳至任何伺服器。
+        </div>
+    </div>
+
+    <script>
+        // ===== DOM 元素 =====
+        const fileInput = document.getElementById('file-input');
+        const previewImg = document.getElementById('preview-img');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const dropZone = document.getElementById('drop-zone');
+        const processBtn = document.getElementById('process-btn');
+        const resultCanvas = document.getElementById('result-canvas');
+        const resultContainer = document.getElementById('result-container');
+        const loaderWrapper = document.getElementById('loader-wrapper');
+        const matrixSizeSelect = document.getElementById('matrix-size');
+        const filterTypeSelect = document.getElementById('filter-type');
+        const downloadBtn = document.getElementById('download-btn');
+        const kernelInfo = document.getElementById('kernel-info');
+        const imgSizeBadge = document.getElementById('img-size-badge');
+
+        let currentImageData = null; // 儲存原圖的 ImageData
+
+        // ===== 檔案處理 =====
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+            dropZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, false);
+        });
+        ['dragenter', 'dragover'].forEach(ev => {
+            dropZone.addEventListener(ev, () => dropZone.classList.add('dragover'));
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+            dropZone.addEventListener(ev, () => dropZone.classList.remove('dragover'));
+        });
+        dropZone.addEventListener('drop', (e) => {
+            if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('請上傳圖片檔 (JPG, PNG 等)');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    // 顯示預覽
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = 'block';
+                    uploadPlaceholder.style.display = 'none';
+                    dropZone.classList.add('has-image');
+
+                    // 顯示尺寸
+                    imgSizeBadge.textContent = `${img.width} × ${img.height}`;
+                    imgSizeBadge.style.display = 'inline-block';
+
+                    // 把原圖畫到隱藏 canvas 取得 ImageData
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = img.width;
+                    tempCanvas.height = img.height;
+                    const ctx = tempCanvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    currentImageData = ctx.getImageData(0, 0, img.width, img.height);
+
+                    // 清除舊結果
+                    resultCanvas.style.display = 'none';
+                    downloadBtn.style.display = 'none';
+                    kernelInfo.style.display = 'none';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ===== 核心：建立 Kernel =====
+        function generateKernel(filterType, size) {
+            const dim = parseInt(size);
+
+            if (filterType === 'random') {
+                // 隨機核：每個元素在 -10 ~ 10 之間
+                const kernel = [];
+                for (let i = 0; i < dim * dim; i++) {
+                    kernel.push(Math.floor(Math.random() * 21) - 10);
+                }
+                return { kernel, dim };
+            }
+
+            if (filterType === 'smooth') {
+                // 平滑化：均值濾波 (每個元素 = 1/(dim*dim))
+                const val = 1 / (dim * dim);
+                const kernel = new Array(dim * dim).fill(val);
+                return { kernel, dim };
+            }
+
+            // 銳化 (sharpen)
+            if (dim === 3) {
+                return {
+                    kernel: [
+                        -1, -1, -1,
+                        -1,  9, -1,
+                        -1, -1, -1
+                    ],
+                    dim: 3
+                };
+            } else if (dim === 5) {
+                const k = new Array(25).fill(-1);
+                k[12] = 25; // 中心
+                return { kernel: k, dim: 5 };
+            } else {
+                // 9x9
+                const k = new Array(81).fill(-1);
+                k[40] = 81; // 中心
+                return { kernel: k, dim: 9 };
+            }
+        }
+
+        // ===== 核心：二維卷積 (等同 cv2.filter2D) =====
+        function applyConvolution(imageData, kernel, dim) {
+            const { width, height, data } = imageData;
+            const output = new Uint8ClampedArray(data.length);
+            const half = Math.floor(dim / 2);
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    let r = 0, g = 0, b = 0;
+
+                    for (let ky = 0; ky < dim; ky++) {
+                        for (let kx = 0; kx < dim; kx++) {
+                            const iy = y + ky - half;
+                            const ix = x + kx - half;
+
+                            // 邊界處理：鏡像反射 (跟 OpenCV 預設一致)
+                            const cy = iy < 0 ? -iy : (iy >= height ? 2 * height - iy - 2 : iy);
+                            const cx = ix < 0 ? -ix : (ix >= width ? 2 * width - ix - 2 : ix);
+
+                            const srcIdx = (cy * width + cx) * 4;
+                            const kVal = kernel[ky * dim + kx];
+
+                            r += data[srcIdx]     * kVal;
+                            g += data[srcIdx + 1] * kVal;
+                            b += data[srcIdx + 2] * kVal;
+                        }
+                    }
+
+                    const dstIdx = (y * width + x) * 4;
+                    output[dstIdx]     = Math.min(255, Math.max(0, Math.round(r)));
+                    output[dstIdx + 1] = Math.min(255, Math.max(0, Math.round(g)));
+                    output[dstIdx + 2] = Math.min(255, Math.max(0, Math.round(b)));
+                    output[dstIdx + 3] = data[dstIdx + 3]; // Alpha 不變
+                }
+            }
+
+            return new ImageData(output, width, height);
+        }
+
+        // ===== 格式化顯示 Kernel =====
+        function formatKernel(kernel, dim) {
+            let str = `Kernel ${dim}×${dim}:\n`;
+            for (let y = 0; y < dim; y++) {
+                const row = [];
+                for (let x = 0; x < dim; x++) {
+                    const val = kernel[y * dim + x];
+                    // 整數或小數顯示
+                    const display = Number.isInteger(val) ? val.toString() : val.toFixed(4);
+                    row.push(display.padStart(8));
+                }
+                str += row.join('') + '\n';
+            }
+            return str;
+        }
+
+        // ===== 處理按鈕 =====
+        processBtn.addEventListener('click', () => {
+            if (!currentImageData) {
+                alert('請先上傳圖片！');
+                return;
+            }
+
+            const filterType = filterTypeSelect.value;
+            const size = matrixSizeSelect.value;
+
+            // UI 狀態
+            resultCanvas.style.display = 'none';
+            downloadBtn.style.display = 'none';
+            loaderWrapper.style.display = 'flex';
+            processBtn.disabled = true;
+            processBtn.textContent = '⏳ 處理中…';
+
+            // 用 setTimeout 讓 UI 有時間更新
+            setTimeout(() => {
+                try {
+                    const { kernel, dim } = generateKernel(filterType, size);
+
+                    // 顯示 kernel
+                    kernelInfo.textContent = formatKernel(kernel, dim);
+                    kernelInfo.style.display = 'block';
+
+                    // 執行卷積
+                    const result = applyConvolution(currentImageData, kernel, dim);
+
+                    // 畫到結果 canvas
+                    resultCanvas.width = result.width;
+                    resultCanvas.height = result.height;
+                    const ctx = resultCanvas.getContext('2d');
+                    ctx.putImageData(result, 0, 0);
+                    resultCanvas.style.display = 'block';
+                    resultContainer.classList.add('has-image');
+
+                    // 設定下載
+                    downloadBtn.href = resultCanvas.toDataURL('image/png');
+                    downloadBtn.style.display = 'inline-block';
+
+                } catch (err) {
+                    alert('處理失敗：' + err.message);
+                } finally {
+                    loaderWrapper.style.display = 'none';
+                    processBtn.disabled = false;
+                    processBtn.textContent = '▶ 套用濾波器';
+                }
+            }, 50);
+        });
+    </script>
+</body>
+
+</html>
